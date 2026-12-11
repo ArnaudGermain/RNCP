@@ -20,3 +20,12 @@ jobs:
       - run: npm run build
       - run: npm run check:mobile
       - run: docker compose config --quiet
+      - name: Démarrer PostgreSQL et Redis
+        run: docker compose up -d --wait --wait-timeout 120 postgres redis
+      - name: Appliquer les migrations et tester le cloisonnement et le planning
+        env:
+          DATABASE_URL: postgresql://maintenance:maintenance@127.0.0.1:5432/maintenance
+          REDIS_URL: redis://127.0.0.1:6379
+        run: |
+          npm run db:deploy
+          npm run test:auth -w api

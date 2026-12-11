@@ -5,7 +5,16 @@ const { randomBytes } = require("node:crypto");
 const { setTimeout: delay } = require("node:timers/promises");
 const { PrismaClient } = require("@prisma/client");
 
-test("JWT et permissions sur deux entreprises", async t => {
+test("Permissions JWT, isolation entre entreprises et conflits de planning", async t => {
+  const mardi = new Date();
+  mardi.setUTCDate(mardi.getUTCDate() + 7 + (9 - mardi.getUTCDay()) % 7);
+  const date = mardi.toISOString().slice(0, 10);
+  const heureParis = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris", hour: "2-digit", timeZoneName: "longOffset",
+  });
+  const offset = heureParis.formatToParts(new Date(date + "T12:00Z"))
+    .find(part => part.type === "timeZoneName").value.slice(3);
+  const instant = heure => new Date(date + "T" + String(heure).padStart(2, "0") + ":00:00" + offset).toISOString();
   const db = new PrismaClient();
   const ids = [];
   const env = { ...process.env, HOST: "127.0.0.1", PORT: "13827", JWT_SECRET: randomBytes(32).toString("hex") };
@@ -88,15 +97,15 @@ test("JWT et permissions sur deux entreprises", async t => {
   await request(technician, "PATCH", path, 403, { technicienId: null });
   await request(technician, "PATCH", "/interventions/" + free.id, 404, { statut: "EN_COURS" });
   const slot = { technicienId: tech.id, statut: "PLANIFIEE",
-    planifieePour: "2027-01-05T08:00:00.000Z", finPrevue: "2027-01-05T09:00:00.000Z" };
+    planifieePour: instant(9), finPrevue: instant(10) };
   await request(technician, "PATCH", path, 403, slot);
   await request(other, "PATCH", path, 404, slot);
   await request(admin, "PATCH", path, 400, { ...slot, finPrevue: slot.planifieePour });
   const horaires = "/disponibilites/" + tech.id;
   const semaine = [[], [["09:00","12:00"],["14:00","18:00"]], [], [], [], [], []];
   const config = {version:0,semaine,absences:[
-    {type:"CONGE",debut:"2027-01-05T14:00",fin:"2027-01-05T15:00"},
-    {type:"ABSENCE",debut:"2027-01-05T16:00",fin:"2027-01-05T17:00"},
+    {type:"CONGE",debut:date + "T14:00",fin:date + "T15:00"},
+    {type:"ABSENCE",debut:date + "T16:00",fin:date + "T17:00"},
   ]};
   await request(technician,"GET","/disponibilites",403);
   await request(client,"PUT",horaires,403,config);
@@ -105,10 +114,10 @@ test("JWT et permissions sur deux entreprises", async t => {
   await request(admin,"PUT",horaires,200,config);
   await request(admin,"PUT",horaires,409,config);
   assert.deepEqual(await request(other,"GET","/disponibilites",200),[]);
-  for (const h of [11,13,15]) {
-    await request(admin,"PATCH",path,409,{...slot,planifieePour:"2027-01-05T"+h+":00:00Z",finPrevue:"2027-01-05T"+(h+1)+":00:00Z"});
+  for (const h of [12,14,16]) {
+    await request(admin,"PATCH",path,409,{...slot,planifieePour:instant(h),finPrevue:instant(h+1)});
   }
-  await request(admin,"PATCH",path,200,{...slot,planifieePour:"2027-01-05T14:00:00Z",finPrevue:"2027-01-05T15:00:00Z"});
+  await request(admin,"PATCH",path,200,{...slot,planifieePour:instant(15),finPrevue:instant(16)});
   await request(admin,"PUT",horaires,409,{version:1,semaine:Array.from({length:7},()=>[]),absences:[]});
   const paths = [path, "/interventions/" + free.id];
   const responses = await Promise.all(paths.map(route => fetch(url + route, {
@@ -117,7 +126,7 @@ test("JWT et permissions sur deux entreprises", async t => {
   })));
   assert.deepEqual(responses.map(r=>r.status).sort(), [200,409]);
   const next = paths[responses.findIndex(r=>r.status===409)];
-  await request(admin, "PATCH", next, 200, { ...slot, planifieePour: slot.finPrevue, finPrevue: "2027-01-05T10:00:00.000Z" });
+  await request(admin, "PATCH", next, 200, { ...slot, planifieePour: slot.finPrevue, finPrevue: instant(11) });
   await request(admin, "PATCH", paths[1], 200, { statut: "A_PLANIFIER", planifieePour: null, finPrevue: null, technicienId: null });
   await request(technician, "PATCH", path, 200, { statut: "EN_COURS", compteRendu: "Diagnostic" });
   await request(admin, "PATCH", "/techniciens/" + tech.id, 200, { actif: false });
