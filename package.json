@@ -1,0 +1,14 @@
+{
+  "name": "maintenance-saas",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev:web": "npm run dev -w web",
+    "dev:api": "npm run dev -w api",
+    "dev:mobile": "npm run dev -w mobile",
+    "build": "npm run build -w api && npm run build -w web",
+    "check:mobile": "npm run check -w mobile",
+    "db:deploy": "npm run db:deploy -w api"
+  }
+}
