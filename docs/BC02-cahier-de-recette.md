@@ -48,13 +48,43 @@ Le [journal TAP](BC02-resultats.tap) regroupe les assertions des trois scénario
 
 Le [rapport PDF de démonstration](BC02-rapport-test.pdf) correspond à la dernière révision. Le contrôle du texte confirme « Révision de la pompe après essai. » en première page. L’image de test porte le nom transmis par le script « Rapport été.pdf » sur la deuxième page. Le fichier contient une image de test et un identifiant de mission fictif.
 
+## Campagne du 11 décembre 2026 — accessibilité et performances
+
+### ACC-01 · Validation partielle
+
+**Attendu** — Le clavier permet de parcourir les commandes, le focus reste visible et les technologies d’assistance restituent les libellés et les erreurs.
+
+Sur Chromium à 1 440 × 900, Playwright a envoyé des tabulations et relevé l’élément actif et son contour CSS à chaque étape. Guidepup a parcouru le contenu de chaque page dans un lecteur d’écran virtuel. Les règles axe-core sélectionnées couvrent des critères WCAG de niveaux A et AA jusqu’à la version 2.2.
+
+| Écran | Étapes au clavier | Règles axe réussies | Observation |
+|---|---:|---:|---|
+| Connexion | 4 | 20 | Les trois champs et le bouton sont accessibles par tabulation. |
+| Connexion en erreur | 4 | 20 | Le lecteur virtuel restitue une alerte avec le message d’identifiants incorrects. |
+| Création de client | 6 | 21 | Le nom obligatoire et les coordonnées facultatives sont annoncés. |
+| Planning | 28 | 23 | Le lecteur annonce le sélecteur d’intervention et le technicien. Il concatène le nom et la disponibilité dans « A TestDisponible ». |
+
+Axe a signalé zéro violation automatique et deux contrôles indéterminés sur le planning. Vérifier le contraste et la cohérence entre les libellés visibles et les noms accessibles. Rejouer le parcours avec VoiceOver sur Mac, contrôler la visibilité du focus et valider la compréhension des annonces, notamment l’identifiant technique restitué pour la mission. Le scénario reste ouvert.
+
+[Grille détaillée, versions, parcours du focus et restitution du lecteur virtuel](BC02-accessibilite.json)
+
+### PERF-01 · Réussi en local
+
+**Seuils fixés avant exécution** — 95ᵉ percentile inférieur à 1 500 ms pour le planning et délai inférieur à 10 000 ms pour chaque rapport.
+
+| Mesure | Protocole | Résultat |
+|---|---|---|
+| Planning administrateur | 100 interventions fictives dont 98 planifiées. Une requête de chauffe exclue, puis 10 séries de 5 requêtes HTTP simultanées sur la semaine du 4 janvier 2027. Contrôle du statut 200 et du contenu reçu. | 50 réponses conformes sur 50. Minimum 105 ms, 95ᵉ percentile 193 ms, maximum 194 ms. |
+| Rapport PDF | Chronométrer de la demande de modification jusqu’à la lecture du PDF par l’API client, avec interrogation toutes les 400 ms. | Clôture 4 666 ms, ajout d’image 4 629 ms, révision du texte 5 090 ms. |
+
+Le percentile correspond à la 48ᵉ valeur sur 50 après tri croissant. Les mesures portent sur la réponse HTTP complète du serveur local, hors rendu graphique. Les délais PDF comprennent l’attente du traitement asynchrone et le contrôle du stockage privé. Ces seuils sont propres à cette campagne de recette.
+
+[50 temps de réponse et 3 délais PDF en millisecondes](BC02-performance.json)
+
 ## Scénarios à exécuter
 
 | ID | Scénario et étapes | Résultat attendu | État et preuve à joindre |
 |---|---|---|---|
 | MOB-01 | Sur Android et iOS, charger des missions, activer le mode avion, saisir un compte rendu et redémarrer l’application. Réactiver le réseau. | Le brouillon survit au redémarrage, se synchronise et apparaît dans le portail. | À exécuter sur appareils. Joindre versions, captures et trace API. |
 | MOB-02 | Prendre une photo hors ligne, rétablir le réseau puis relancer l’envoi. | La photo est rattachée une seule fois à la bonne intervention. | À exécuter sur appareils. Joindre la liste des pièces et la trace de synchronisation. |
-| ACC-01 | Parcourir la connexion, la gestion et le planning au clavier et avec un lecteur d’écran. | Focus visible, libellés annoncés, erreurs compréhensibles et actions réalisables. | À exécuter. Joindre la grille d’accessibilité et les écarts. |
-| PERF-01 | Mesurer le temps de réponse du planning et la durée de génération PDF sur un jeu de données représentatif. | Les résultats respectent les seuils définis avant l’essai. | À exécuter. Fixer la charge et les seuils, conserver le rapport brut. |
 
-**Bilan** — 13 scénarios réussis sur 17. Les quatre contrôles ouverts concernent le mobile hors connexion, l’accessibilité et les performances.
+**Bilan** — 14 scénarios réussis sur 17, un contrôle d’accessibilité partiel et deux scénarios mobiles à exécuter.

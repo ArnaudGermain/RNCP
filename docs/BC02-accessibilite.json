@@ -1,0 +1,409 @@
+{
+  "chromium": "156.0.8078.4",
+  "outils": {
+    "@guidepup/virtual-screen-reader": "0.33.0",
+    "axe-core": "4.14.1",
+    "jsdom": "29.1.1",
+    "playwright-core": "1.66.0"
+  },
+  "pages": {
+    "connexion": {
+      "passes": 20,
+      "manuel": [],
+      "ecarts": [],
+      "focus": [
+        {
+          "element": "entrepriseId",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "email",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "password",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "Se connecter",
+          "contour": "solid 2px",
+          "visible": true
+        }
+      ],
+      "lecture": [
+        "document",
+        "main",
+        "heading, Suivi de maintenance, level 1",
+        "paragraph",
+        "Retrouvez vos interventions, équipements et contrats dans votre espace entreprise.",
+        "end of paragraph",
+        "form",
+        "heading, Connexion, level 2",
+        "Identifiant d’entreprise",
+        "textbox, Identifiant d’entreprise, required",
+        "Adresse e-mail",
+        "textbox, Adresse e-mail, required",
+        "Mot de passe",
+        "Mot de passe",
+        "button, Se connecter",
+        "end of form",
+        "end of main",
+        "end of document"
+      ]
+    },
+    "erreur": {
+      "passes": 20,
+      "manuel": [],
+      "ecarts": [],
+      "focus": [
+        {
+          "element": "entrepriseId",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "email",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "password",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "Se connecter",
+          "contour": "solid 2px",
+          "visible": true
+        }
+      ],
+      "lecture": [
+        "document",
+        "main",
+        "heading, Suivi de maintenance, level 1",
+        "paragraph",
+        "Retrouvez vos interventions, équipements et contrats dans votre espace entreprise.",
+        "end of paragraph",
+        "form",
+        "heading, Connexion, level 2",
+        "alert",
+        "Identifiant d’entreprise, e-mail ou mot de passe incorrect.",
+        "end of alert",
+        "Identifiant d’entreprise",
+        "textbox, Identifiant d’entreprise, required",
+        "Adresse e-mail",
+        "textbox, Adresse e-mail, required",
+        "Mot de passe",
+        "Mot de passe",
+        "button, Se connecter",
+        "end of form",
+        "end of main",
+        "end of document"
+      ]
+    },
+    "gestion": {
+      "passes": 21,
+      "manuel": [],
+      "ecarts": [],
+      "focus": [
+        {
+          "element": "← Retour à la liste",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "nom",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "email",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "telephone",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "Annuler",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "Créer la fiche",
+          "contour": "solid 2px",
+          "visible": true
+        }
+      ],
+      "lecture": [
+        "document",
+        "main",
+        "link, ← Retour à la liste",
+        "heading, Créer un client, level 1",
+        "Créer",
+        "un",
+        "client",
+        "end of heading, Créer un client, level 1",
+        "form",
+        "Nom ou raison sociale",
+        "textbox, Nom ou raison sociale, required",
+        "E-mail",
+        "(facultatif)",
+        "textbox, E-mail (facultatif)",
+        "Téléphone",
+        "(facultatif)",
+        "textbox, Téléphone (facultatif)",
+        "paragraph",
+        "Les identifiants de connexion sont gérés séparément dans les comptes utilisateurs.",
+        "end of paragraph",
+        "link, Annuler",
+        "button, Créer la fiche",
+        "end of form",
+        "end of main",
+        "end of document"
+      ]
+    },
+    "planning": {
+      "passes": 23,
+      "manuel": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "ecarts": [],
+      "focus": [
+        {
+          "element": "← Interventions",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "+ Nouvelle intervention",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Semaine précédente",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Aujourd’hui",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Semaine suivante",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Lun. 7",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Mar. 8",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Mer. 9",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Jeu. 10",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Ven. 11 •",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Sam. 12",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Dim. 13",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "id",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "date",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "date",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "date",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "date",
+          "contour": "none 3px",
+          "visible": true
+        },
+        {
+          "element": "debut",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "debut",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "debut",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "debut",
+          "contour": "none 3px",
+          "visible": true
+        },
+        {
+          "element": "fin",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "fin",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "fin",
+          "contour": "solid 2px",
+          "visible": true
+        },
+        {
+          "element": "fin",
+          "contour": "none 3px",
+          "visible": true
+        },
+        {
+          "element": "Gérer les horaires et absences",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "technicienId",
+          "contour": "auto 1px",
+          "visible": true
+        },
+        {
+          "element": "Enregistrer le créneau",
+          "contour": "auto 1px",
+          "visible": true
+        }
+      ],
+      "lecture": [
+        "document",
+        "main",
+        "link, ← Interventions",
+        "heading, Planning des interventions, level 1",
+        "paragraph",
+        "Heure de Paris ·",
+        "1",
+        "à planifier",
+        "end of paragraph",
+        "link, + Nouvelle intervention",
+        "heading, 7 décembre – 13 décembre 2026, level 2",
+        "7 décembre",
+        "–",
+        "13 décembre 2026",
+        "end of heading, 7 décembre – 13 décembre 2026, level 2",
+        "button, Semaine précédente",
+        "←",
+        "end of button, Semaine précédente",
+        "button, Aujourd’hui",
+        "button, Semaine suivante",
+        "→",
+        "end of button, Semaine suivante",
+        "button, lun. 7, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, mar. 8, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, mer. 9, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, jeu. 10, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, ven. 11 •, pressed",
+        "ven. 11",
+        "•",
+        "end of button, ven. 11 •, pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, sam. 12, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "button, dim. 13, not pressed",
+        "paragraph",
+        "Aucune mission",
+        "end of paragraph",
+        "form",
+        "heading, Créneau d’intervention, level 2",
+        "Intervention",
+        "combobox, Intervention, mission-test, has popup listbox, not expanded, required",
+        "option, Controle de la pompe BC02 · À planifier, mission-test, selected, position 1, set size 1",
+        "Controle de la pompe BC02",
+        "·",
+        "À planifier",
+        "end of option, Controle de la pompe BC02 · À planifier, mission-test, selected, position 1, set size 1",
+        "end of combobox, Intervention, mission-test, has popup listbox, not expanded, required",
+        "Date",
+        "Date, 2026-12-11",
+        "Début",
+        "Début, 09:00",
+        "Fin",
+        "Fin, 10:00",
+        "heading, Disponibilités · 1 libres, level 2",
+        "Disponibilités ·",
+        "1",
+        "libres",
+        "end of heading, Disponibilités · 1 libres, level 2",
+        "paragraph",
+        "Horaires, absences et autres interventions du créneau.",
+        "link, Gérer les horaires et absences",
+        "end of paragraph",
+        "radio, A TestDisponible, checked, position 1, set size 1",
+        "A Test",
+        "Disponible",
+        "button, Enregistrer le créneau",
+        "end of form",
+        "end of main",
+        "end of document"
+      ]
+    }
+  }
+}
