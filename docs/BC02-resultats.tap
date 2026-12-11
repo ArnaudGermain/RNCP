@@ -1,0 +1,25 @@
+TAP version 13
+# WEB-04 Mission visible pour A
+# WEB-04 Mission invisible pour B
+# WEB-04 Création admin 303, lecture directe par B 404
+# FIC-01 Sans session 401
+# FIC-01 Technicien B 404
+# FIC-01 Autre entreprise 404
+# FIC-01 dépôt 200, répétition sans doublon, client 200 octets identiques, S3 anonyme 403
+# PDF-01 clôture, ajout image, révision. PDF portail identique à la réponse API, autre entreprise 404, S3 anonyme 403
+# Pièce privée, dépôt, répétition, téléchargement et isolation vérifiés.
+# Subtest: BC02 WEB-04 FIC-01 PDF-01
+ok 1 - BC02 WEB-04 FIC-01 PDF-01
+  ---
+  duration_ms: 23795.197792
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24013.067291
