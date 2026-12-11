@@ -129,6 +129,10 @@ test("Permissions JWT, isolation entre entreprises et conflits de planning", asy
   await request(admin, "PATCH", next, 200, { ...slot, planifieePour: slot.finPrevue, finPrevue: instant(11) });
   await request(admin, "PATCH", paths[1], 200, { statut: "A_PLANIFIER", planifieePour: null, finPrevue: null, technicienId: null });
   await request(technician, "PATCH", path, 200, { statut: "EN_COURS", compteRendu: "Diagnostic" });
+  await request(admin, "PATCH", path, 200, { statut: "ANNULEE" });
+  await request(technician, "PATCH", path, 404, { statut: "EN_COURS" });
+  await request(other, "DELETE", path, 404);
+  await request(technician, "DELETE", path, 403);
   await request(admin, "PATCH", "/techniciens/" + tech.id, 200, { actif: false });
   await request(technician, "GET", "/auth/me", 401);
   const route = "/utilisateurs/" + user.id;

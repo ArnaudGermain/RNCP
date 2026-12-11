@@ -55,7 +55,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const gestion = compte.role === "ADMINISTRATEUR" && geree(section) ? section : null;
   const editeur = base + "/gestion?section=" + section + "&offset=" + offset;
   const comptes = section === "utilisateurs" && compte.role === "ADMINISTRATEUR";
-  const statutMessage = comptes && params.message === "compte" ? "Compte enregistré."
+  const statutMessage = params.message === "annulation" ? "Intervention annulée. Créneau libéré."
+    : params.message === "suppression" ? "Intervention supprimée."
+    : comptes && params.message === "compte" ? "Compte enregistré."
     : gestion && params.message === "ajouter" ? "Fiche créée."
     : gestion && params.message === "modifier" ? "Modifications enregistrées."
     : gestion && params.message === "supprimer" ? "Fiche supprimée."
@@ -107,7 +109,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <thead className="bg-slate-100 text-slate-700">
                   <tr>{colonnes[section].map(([cle, titre]) => <th key={cle} scope="col" className="px-5 py-3">{titre}</th>)}
                     {(gestion || comptes) && <th scope="col" className="px-5 py-3">Actions</th>}
-                    {section === "interventions" && <><th scope="col" className="px-5 py-3">Compte rendu</th><th scope="col" className="px-5 py-3">Fichiers</th></>}</tr>
+                    {section === "interventions" && <><th scope="col" className="px-5 py-3">Compte rendu</th><th scope="col" className="px-5 py-3">Actions</th></>}</tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {lignes.map(ligne => <tr key={ligne.id} className="align-top">
@@ -123,7 +125,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       </div>
                     </td>}
                     {section === "interventions" && <td className="px-5 py-4">
-                      {compte.role === "TECHNICIEN" ? (
+                      {compte.role === "TECHNICIEN" && ligne.statut !== "ANNULEE" ? (
                         <details className="min-w-52">
                           <summary className="cursor-pointer font-medium text-teal-800">Modifier</summary>
                           <form action={modifierMission.bind(null, ligne.id, offset)} className="mt-4 space-y-3">
@@ -139,6 +141,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       ) : <p className="min-w-32 whitespace-pre-wrap break-words">{ligne.compteRendu || "—"}</p>}
                     </td>}
                     {section === "interventions" && <td className="px-5 py-4">
+                      {compte.role === "ADMINISTRATEUR" && <div className="mb-2 flex flex-wrap gap-3 font-medium">
+                        <Link className="text-teal-800 underline" href={base + "/interventions/" + ligne.id + "/gestion"}>Modifier</Link>
+                        {ligne.statut !== "ANNULEE" && ligne.statut !== "TERMINEE" &&
+                          <Link className="text-amber-900 underline" href={base + "/interventions/" + ligne.id + "/gestion?mode=annuler"}>Annuler</Link>}
+                        <Link className="text-red-800 underline" href={base + "/interventions/" + ligne.id + "/gestion?mode=supprimer"}>Supprimer</Link>
+                      </div>}
                       {compte.role === "ADMINISTRATEUR" && ["PLANIFIEE", "A_PLANIFIER"].includes(String(ligne.statut)) &&
                         <Link className="block font-medium text-teal-800 underline" href={base + "/planning?id=" + ligne.id}>Planifier</Link>}
                       <Link className="font-medium text-teal-800 underline" href={base + "/interventions/" + ligne.id}>Pièces jointes</Link>

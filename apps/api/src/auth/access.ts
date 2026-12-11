@@ -24,7 +24,11 @@ export function updateScope(account: Account, path: string, input: object) {
     if (Object.entries(input).some(([key, value]) => value !== undefined && !allowed.includes(key))) {
       throw new ForbiddenException("Seuls le statut, le compte rendu et la date de fin sont modifiables.");
     }
-    return { entrepriseId: account.entrepriseId, technicienId: account.technicienId };
+    return {
+      entrepriseId: account.entrepriseId,
+      technicienId: account.technicienId,
+      statut: { not: "ANNULEE" as const },
+    };
   }
   requireAdmin(account);
   return { entrepriseId: account.entrepriseId };

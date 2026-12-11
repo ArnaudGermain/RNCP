@@ -160,7 +160,7 @@ export function resourceController<Input extends object, Payload extends object,
         throw new BadRequestException("Au moins un champ doit être renseigné.");
       }
       try {
-        return serialize(await resource(this.database).update({ where: { id, ...updateScope(account, path, input), ...(path === "interventions" && Object.entries(input).some(([k,v]) => v !== undefined && ["finPrevue","planifieePour"].includes(k)) ? { statut: { in: ["PLANIFIEE", "A_PLANIFIER"] } } : {}) }, data: normalize(input) }));
+        return serialize(await resource(this.database).update({ where: { id, ...updateScope(account, path, input), ...(path === "interventions" && Object.entries(input).some(([k,v]) => v != null && ["finPrevue","planifieePour"].includes(k)) ? { statut: { in: ["PLANIFIEE", "A_PLANIFIER"] } } : {}) }, data: normalize(input) }));
       } catch (error) {
         handleWriteError(error);
       }
