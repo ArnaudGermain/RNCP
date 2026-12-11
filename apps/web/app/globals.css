@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #164e63;
+  --color-primary-foreground: #ffffff;
+}
+
+@layer components {
+  .field {
+    @apply flex flex-col gap-2 text-sm font-medium text-slate-800;
+  }
+  .field :is(input, select, textarea) {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700;
+  }
+}
