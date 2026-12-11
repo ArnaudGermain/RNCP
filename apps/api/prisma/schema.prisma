@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TypeIntervention {
+  PREVENTIVE
+  CORRECTIVE
+}
+
+enum StatutIntervention {
+  A_PLANIFIER
+  PLANIFIEE
+  EN_COURS
+  TERMINEE
+  ANNULEE
+}
+
+model Entreprise {
+  utilisateurs Utilisateur[]
+  id           String        @id @default(uuid()) @db.Uuid
+  nom          String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @updatedAt
+
+  clients     Client[]
+  techniciens Technicien[]
+}
+
+model Client {
+  utilisateurs Utilisateur[]
+  id           String        @id @default(uuid()) @db.Uuid
+  entrepriseId String        @db.Uuid
+  nom          String
+  email        String?
+  telephone    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  entreprise  Entreprise   @relation(fields: [entrepriseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  equipements Equipement[]
+  contrats    Contrat[]
+
+  @@unique([entrepriseId, id])
+}
+
+model Disponibilite {
+  entrepriseId String @db.Uuid
+  technicienId String @db.Uuid
+  version Int
+  semaine Json
+  absences Json
+  technicien Technicien @relation(fields: [entrepriseId, technicienId], references: [entrepriseId, id], onDelete: Cascade, onUpdate: Restrict)
+  @@id([entrepriseId, technicienId])
+}
+
+model Technicien {
+  disponibilite Disponibilite?
+  utilisateurs Utilisateur[]
+  id           String        @id @default(uuid()) @db.Uuid
+  entrepriseId String        @db.Uuid
+  prenom       String
+  nom          String
+  email        String
+  actif        Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  entreprise    Entreprise     @relation(fields: [entrepriseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  interventions Intervention[]
+
+  @@unique([entrepriseId, id])
+  @@unique([entrepriseId, email])
+}
+
+model Equipement {
+  id           String   @id @default(uuid()) @db.Uuid
+  entrepriseId String   @db.Uuid
+  clientId     String   @db.Uuid
+  nom          String
+  reference    String?
+  numeroSerie  String?
+  emplacement  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  client        Client         @relation(fields: [entrepriseId, clientId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+  interventions Intervention[]
+
+  @@unique([entrepriseId, clientId, id])
+}
+
+model Contrat {
+  id           String    @id @default(uuid()) @db.Uuid
+  entrepriseId String    @db.Uuid
+  clientId     String    @db.Uuid
+  reference    String
+  intitule     String
+  dateDebut    DateTime  @db.Date
+  dateFin      DateTime? @db.Date
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  client        Client         @relation(fields: [entrepriseId, clientId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+  interventions Intervention[]
+
+  @@unique([entrepriseId, clientId, id])
+  @@unique([entrepriseId, reference])
+}
+
+model Intervention {
+  rapport       Rapport?
+  id            String             @id @default(uuid()) @db.Uuid
+  entrepriseId  String             @db.Uuid
+  clientId      String             @db.Uuid
+  equipementId  String             @db.Uuid
+  contratId     String?            @db.Uuid
+  technicienId  String?            @db.Uuid
+  titre         String
+  description   String?
+  type          TypeIntervention
+  statut        StatutIntervention @default(A_PLANIFIER)
+  finPrevue     DateTime?          @db.Timestamptz(3)
+  planifieePour DateTime?          @db.Timestamptz(3)
+  compteRendu   String?
+  termineeLe    DateTime?          @db.Timestamptz(3)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  equipement Equipement  @relation(fields: [entrepriseId, clientId, equipementId], references: [entrepriseId, clientId, id], onDelete: Restrict, onUpdate: Restrict)
+  contrat    Contrat?    @relation(fields: [entrepriseId, clientId, contratId], references: [entrepriseId, clientId, id], onDelete: Restrict, onUpdate: Restrict)
+  technicien Technicien? @relation(fields: [entrepriseId, technicienId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  piecesJointes PieceJointe[]
+
+  @@unique([entrepriseId, id])
+  @@index([entrepriseId, clientId, equipementId])
+  @@index([entrepriseId, clientId, contratId])
+  @@index([entrepriseId, technicienId, planifieePour])
+  @@index([entrepriseId, statut, planifieePour])
+}
+
+enum Role {
+  ADMINISTRATEUR
+  TECHNICIEN
+  CLIENT
+}
+
+model Utilisateur {
+  id           String      @id @default(uuid()) @db.Uuid
+  entrepriseId String      @db.Uuid
+  email        String
+  passwordHash String
+  role         Role
+  actif        Boolean     @default(true)
+  version      Int         @default(0)
+  clientId     String?     @db.Uuid
+  technicienId String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  entreprise   Entreprise  @relation(fields: [entrepriseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client       Client?     @relation(fields: [entrepriseId, clientId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+  technicien   Technicien? @relation(fields: [entrepriseId, technicienId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([entrepriseId, email])
+}
+
+model PieceJointe {
+  id             String   @db.Uuid
+  entrepriseId   String   @db.Uuid
+  interventionId String   @db.Uuid
+  nom            String
+  typeMime       String
+  taille         Int
+  empreinte      String
+  disponible     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  intervention Intervention @relation(fields: [entrepriseId, interventionId], references: [entrepriseId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([entrepriseId, interventionId, id])
+}
+
+model Rapport {
+  entrepriseId   String       @db.Uuid
+  interventionId String       @db.Uuid
+  revision       String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  disponible     Boolean      @default(false)
+  intervention   Intervention @relation(fields: [entrepriseId, interventionId], references: [entrepriseId, id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([entrepriseId, interventionId])
+  @@index([disponible])
+}

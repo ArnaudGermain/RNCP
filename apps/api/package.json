@@ -1,0 +1,36 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch dist/main.js",
+    "predev": "npm run build",
+    "build": "prisma generate && tsc",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "test:auth": "node --env-file-if-exists=.env --test test/auth.test.cjs",
+    "admin:create": "node --env-file-if-exists=.env dist/auth/create-admin.js",
+    "db:deploy": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3",
+    "@fontsource/noto-sans": "^5.3.1",
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/jwt": "^11.0.2",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "^11",
+    "@prisma/client": "~6.19.0",
+    "bullmq": "^5",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.4",
+    "pdfkit": "^0.21.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pdfkit": "^0.17.7",
+    "prisma": "~6.19.0",
+    "typescript": "~5.9.3"
+  }
+}
