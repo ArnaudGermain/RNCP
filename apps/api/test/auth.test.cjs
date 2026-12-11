@@ -43,7 +43,7 @@ test("Permissions JWT, isolation entre entreprises et conflits de planning", asy
     if (token) headers.authorization = "Bearer " + token;
     const response = await fetch(url + path, { method, headers, body: JSON.stringify(body) });
     assert.equal(response.status, status, method + " " + path + " returned " + response.status);
-    const result = await response.json();
+    const result = response.status === 204 ? null : await response.json();
     assert.ok(!JSON.stringify(result).includes("passwordHash"));
     return result;
   }
@@ -77,7 +77,25 @@ test("Permissions JWT, isolation entre entreprises et conflits de planning", asy
   await request(admin, "POST", "/utilisateurs", 400, { ...clientData, clientId: clients[1].id });
   const user = await request(admin, "POST", "/utilisateurs", 201, clientData);
   await request(admin, "POST", "/utilisateurs", 201, { email: tech.email, role: "TECHNICIEN", password, technicienId: tech.id });
-  const client = await login(ids[0], user.email, password);
+  let client = await login(ids[0], user.email, password);
+  const generic = await request(null, "POST", "/auth/password-reset", 202,
+    {entrepriseId:ids[0],email:user.email});
+  const unknown = await request(null, "POST", "/auth/password-reset", 202,
+    {entrepriseId:ids[0],email:"missing@example.org"});
+  assert.equal(generic.message,unknown.message);
+  const resetToken = randomBytes(32).toString("base64url");
+  const tokenHash = require("node:crypto").createHash("sha256").update(resetToken).digest("hex");
+  await db.passwordResetToken.create({data:{tokenHash,utilisateurId:user.id,expiresAt:new Date(Date.now()+60_000)}});
+  await request(null,"POST","/auth/password-reset/confirm",204,{token:resetToken,password:"New-Secure-Password-2026"});
+  await request(null,"POST","/auth/password-reset/confirm",400,{token:resetToken,password:"Another-Secure-Password-2026"});
+  await request(null,"POST","/auth/login",401,{entrepriseId:ids[0],email:user.email,password});
+  const resetLogin=await login(ids[0],user.email,"New-Secure-Password-2026");
+  await request(client,"GET","/auth/me",401);
+  await request(resetLogin,"GET","/auth/me",200);
+  client = await login(ids[0],user.email,"New-Secure-Password-2026");
+  const expiredToken=randomBytes(32).toString("base64url");
+  await db.passwordResetToken.create({data:{tokenHash:require("node:crypto").createHash("sha256").update(expiredToken).digest("hex"),utilisateurId:user.id,expiresAt:new Date(Date.now()-1000)}});
+  await request(null,"POST","/auth/password-reset/confirm",400,{token:expiredToken,password:"Another-Secure-Password-2026"});
   const technician = await login(ids[0], tech.email, password);
   await request(null, "POST", "/auth/login", 401, { entrepriseId: ids[1], email: user.email, password });
   await request(client + "x", "GET", "/auth/me", 401);
@@ -148,7 +166,7 @@ test("Permissions JWT, isolation entre entreprises et conflits de planning", asy
   const updated = await request(admin, "PUT", route, 200, edit);
   assert.equal(updated.clientId, null);
   await request(client, "GET", "/auth/me", 401);
-  const fresh = await login(ids[0], edit.email, password);
+  const fresh = await login(ids[0], edit.email, "New-Secure-Password-2026");
   assert.equal((await request(fresh, "GET", "/auth/me", 200)).role, "TECHNICIEN");
   for (const actif of [false, true]) {
     await request(admin, "PATCH", "/utilisateurs/" + user.id, 200, { actif });

@@ -97,3 +97,7 @@ Dans le portail client, choisissez **Télécharger le rapport PDF** sur une inte
 ## Suivi de la certification
 
 [Tableau des compétences RNCP39583](docs/RNCP39583.md)
+
+### Réinitialisation des mots de passe
+
+L’API utilise le SMTP configuré dans `apps/api/.env` pour envoyer un lien de réinitialisation valable 30 minutes. Renseignez `WEB_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` et `MAIL_FROM`. Le serveur ne révèle pas si l’adresse correspond à un compte. Le jeton est aléatoire, stocké sous forme hachée, utilisable une seule fois, et la modification invalide les sessions en cours.

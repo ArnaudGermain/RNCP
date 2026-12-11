@@ -160,6 +160,7 @@ model Utilisateur {
   version      Int         @default(0)
   clientId     String?     @db.Uuid
   technicienId String?     @db.Uuid
+  passwordResetTokens PasswordResetToken[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   entreprise   Entreprise  @relation(fields: [entrepriseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -194,4 +195,14 @@ model Rapport {
 
   @@id([entrepriseId, interventionId])
   @@index([disponible])
+}
+
+model PasswordResetToken {
+  tokenHash String @id
+  utilisateurId String @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now())
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  @@index([utilisateurId])
+  @@index([expiresAt])
 }

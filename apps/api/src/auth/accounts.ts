@@ -3,6 +3,9 @@ import {
   Param, ParseUUIDPipe, Patch, Post, Put, UnauthorizedException, UseGuards, UsePipes, ValidationPipe,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
+import { createHash, randomBytes } from "node:crypto";
+import { Logger } from "@nestjs/common";
+import nodemailer from "nodemailer";
 import { ApiBearerAuth, ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags, OmitType } from "@nestjs/swagger";
 import { Prisma, Role } from "@prisma/client";
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length, MaxLength } from "class-validator";
@@ -17,6 +20,17 @@ class Credentials {
 
 class Login extends Credentials {
   @ApiProperty({ format: "uuid" }) @IsUUID() entrepriseId!: string;
+}
+
+class PasswordResetRequest {
+  @ApiProperty({ format: "email" }) @IsEmail() @MaxLength(254) email!: string;
+  @ApiProperty({ format: "uuid" }) @IsUUID() entrepriseId!: string;
+}
+
+class PasswordResetConfirmation {
+  @ApiProperty({ minLength: 32, maxLength: 100 }) @IsString() @Length(32, 100) token!: string;
+  @ApiProperty({ format: "password", minLength: 12, maxLength: 128 })
+  @IsString() @Length(12, 128) password!: string;
 }
 
 class CreateAccount extends Credentials {
@@ -62,6 +76,74 @@ const validation = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: t
 @UsePipes(validation)
 export class AuthController {
   constructor(private readonly db: Database, private readonly jwt: JwtService) {}
+
+  @Post("password-reset")
+  @HttpCode(202)
+  @Header("Cache-Control", "no-store")
+  async requestPasswordReset(@Body() input: PasswordResetRequest) {
+    const email = input.email.toLowerCase();
+    const account = await this.db.utilisateur.findUnique({
+      where: { entrepriseId_email: { entrepriseId: input.entrepriseId, email } },
+      select: { id: true, email: true, actif: true },
+    });
+    if (account?.actif) {
+      const token = randomBytes(32).toString("base64url");
+      const tokenHash = createHash("sha256").update(token).digest("hex");
+      await this.db.passwordResetToken.deleteMany({ where: { utilisateurId: account.id } });
+      await this.db.passwordResetToken.create({
+        data: { tokenHash, utilisateurId: account.id, expiresAt: new Date(Date.now() + 30 * 60_000) },
+      });
+      const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, WEB_URL } = process.env;
+      if (!SMTP_HOST || !MAIL_FROM || !WEB_URL) {
+        new Logger(AuthController.name).error("Réinitialisation ignorée, configuration SMTP incomplète.");
+        await this.db.passwordResetToken.deleteMany({ where: { tokenHash } });
+        return { message: "Si le compte existe, un lien de réinitialisation va être envoyé." };
+      }
+      try {
+        const transport = nodemailer.createTransport({
+          host: SMTP_HOST, port: Number(SMTP_PORT || 587), secure: SMTP_SECURE === "true",
+          auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASSWORD || "" } : undefined,
+        });
+        const link = new URL("/reinitialiser-mot-de-passe", WEB_URL);
+        link.searchParams.set("token", token);
+        await transport.sendMail({
+          from: MAIL_FROM, to: account.email, subject: "Réinitialiser votre mot de passe",
+          text: "Ce lien est valable 30 minutes et ne peut être utilisé qu’une seule fois.\n" + link.toString() +
+            "\nSi vous n’avez pas demandé cette réinitialisation, ignorez ce message.",
+          html: '<p>Une demande de réinitialisation a été faite pour votre compte.</p><p><a href="' +
+            link.toString() + '">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes et ne peut être utilisé qu’une fois.</p><p>Ignorez ce message si vous n’êtes pas à l’origine de la demande.</p>',
+        });
+        await transport.close();
+      } catch {
+        new Logger(AuthController.name).error("Échec d’envoi du courriel de réinitialisation.");
+        await this.db.passwordResetToken.deleteMany({ where: { tokenHash } });
+      }
+    }
+    return { message: "Si le compte existe, un lien de réinitialisation va être envoyé." };
+  }
+
+  @Post("password-reset/confirm")
+  @HttpCode(204)
+  async resetPassword(@Body() input: PasswordResetConfirmation) {
+    if (typeof input.token !== "string" || input.token.length > 100 ||
+        typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128) {
+      throw new BadRequestException("Lien invalide ou expiré.");
+    }
+    const tokenHash = createHash("sha256").update(input.token).digest("hex");
+    const now = new Date();
+    const account = await this.db.$transaction(async tx => {
+      const token = await tx.passwordResetToken.findUnique({ where: { tokenHash } });
+      if (!token || token.expiresAt <= now) throw new BadRequestException("Lien invalide ou expiré.");
+      const consumed = await tx.passwordResetToken.deleteMany({ where: { tokenHash, expiresAt: { gt: now } } });
+      if (consumed.count !== 1) throw new BadRequestException("Lien invalide ou expiré.");
+      return tx.utilisateur.update({
+        where: { id: token.utilisateurId },
+        data: { passwordHash: await hashPassword(input.password), version: { increment: 1 } },
+        select: publicFields,
+      });
+    });
+    await this.db.passwordResetToken.deleteMany({ where: { utilisateurId: account.id } });
+  }
 
   @Post("login")
   @HttpCode(200)

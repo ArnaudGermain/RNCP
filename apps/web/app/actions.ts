@@ -100,3 +100,29 @@ export async function creerIntervention(data: FormData) {
   if (!response.ok) redirect(target + "?erreur=rattachement");
   redirect(dashboard + "?section=interventions&message=creee");
 }
+
+
+export async function demanderReinitialisation(data: FormData) {
+  const entrepriseId = String(data.get("entrepriseId") ?? "").trim();
+  const email = String(data.get("email") ?? "").trim();
+  if (!uuid.test(entrepriseId) || !email || email.length > 254) redirect("/mot-de-passe-oublie?erreur=saisie");
+  const response = await api("/auth/password-reset", {
+    method: "POST", headers: json, body: JSON.stringify({ entrepriseId, email }),
+  }).catch(() => null);
+  if (!response?.ok) redirect("/mot-de-passe-oublie?erreur=service");
+  redirect("/mot-de-passe-oublie?envoye=oui");
+}
+
+export async function reinitialiserMotDePasse(data: FormData) {
+  const token = String(data.get("token") ?? "");
+  const password = String(data.get("password") ?? "");
+  const confirmation = String(data.get("confirmation") ?? "");
+  if (!token || password.length < 12 || password.length > 128 || password !== confirmation) {
+    redirect("/reinitialiser-mot-de-passe?token=" + encodeURIComponent(token) + "&erreur=saisie");
+  }
+  const response = await api("/auth/password-reset/confirm", {
+    method: "POST", headers: json, body: JSON.stringify({ token, password }),
+  }).catch(() => null);
+  if (response?.status === 204) redirect("/?session=reinitialisee");
+  redirect("/reinitialiser-mot-de-passe?erreur=invalide");
+}
