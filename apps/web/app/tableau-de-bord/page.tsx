@@ -54,7 +54,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const lignes = page.slice(0, pageSize);
   const gestion = compte.role === "ADMINISTRATEUR" && geree(section) ? section : null;
   const editeur = base + "/gestion?section=" + section + "&offset=" + offset;
-  const statutMessage = gestion && params.message === "ajouter" ? "Fiche créée."
+  const comptes = section === "utilisateurs" && compte.role === "ADMINISTRATEUR";
+  const statutMessage = comptes && params.message === "compte" ? "Compte enregistré."
+    : gestion && params.message === "ajouter" ? "Fiche créée."
     : gestion && params.message === "modifier" ? "Modifications enregistrées."
     : gestion && params.message === "supprimer" ? "Fiche supprimée."
     : params.message === "creee" ? "Intervention créée." : params.message === "enregistre" ? "Intervention enregistrée."
@@ -90,6 +92,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5">
             <h2 className="text-xl font-semibold">{titres[section]}</h2>
+            {comptes && <Link className={buttonVariants()} href={base + "/comptes"}>Créer un compte</Link>}
             {gestion && <Link href={editeur} className={buttonVariants()}>Ajouter un {noms[gestion]}</Link>}
             {section === "interventions" && compte.role === "ADMINISTRATEUR" && (
               <Link href={base + "/interventions/nouvelle"} className={buttonVariants()}>Nouvelle intervention</Link>
@@ -103,12 +106,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-100 text-slate-700">
                   <tr>{colonnes[section].map(([cle, titre]) => <th key={cle} scope="col" className="px-5 py-3">{titre}</th>)}
-                    {gestion && <th scope="col" className="px-5 py-3">Actions</th>}
+                    {(gestion || comptes) && <th scope="col" className="px-5 py-3">Actions</th>}
                     {section === "interventions" && <><th scope="col" className="px-5 py-3">Compte rendu</th><th scope="col" className="px-5 py-3">Fichiers</th></>}</tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {lignes.map(ligne => <tr key={ligne.id} className="align-top">
                     {colonnes[section].map(([cle]) => <td key={cle} className="px-5 py-4">{libelle(cle, ligne[cle])}</td>)}
+                    {comptes && <td className="px-5 py-4">
+                      {ligne.id === compte.id ? "Votre compte" :
+                        <Link className="font-medium text-teal-800 underline" href={base + "/comptes?id=" + ligne.id}>Modifier les accès</Link>}
+                    </td>}
                     {gestion && <td className="px-5 py-4">
                       <div className="flex gap-4 font-medium">
                         <Link className="text-teal-800 underline" href={editeur+"&id="+ligne.id}>Modifier</Link>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 export const sessionCookie = "maintenance_session";
 export type Role = "ADMINISTRATEUR" | "TECHNICIEN" | "CLIENT";
-export type Profil = { email: string; entrepriseId: string; role: Role };
+export type Profil = { id: string; email: string; entrepriseId: string; role: Role };
 export type Ressource = "interventions" | "clients" | "equipements" | "contrats" | "techniciens" | "utilisateurs";
 export type Ligne = { id: string; [champ: string]: string | boolean | null | undefined };
 

@@ -1,9 +1,9 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Get, Header, HttpCode, NotFoundException,
-  Param, ParseUUIDPipe, Patch, Post, UnauthorizedException, UseGuards, UsePipes, ValidationPipe,
+  Param, ParseUUIDPipe, Patch, Post, Put, UnauthorizedException, UseGuards, UsePipes, ValidationPipe,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { ApiBearerAuth, ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags, OmitType } from "@nestjs/swagger";
 import { Prisma, Role } from "@prisma/client";
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length, MaxLength } from "class-validator";
 import { Database } from "../database";
@@ -23,6 +23,32 @@ class CreateAccount extends Credentials {
   @ApiProperty({ enum: Role }) @IsEnum(Role) role!: Role;
   @ApiPropertyOptional({ format: "uuid" }) @IsOptional() @IsUUID() technicienId?: string;
   @ApiPropertyOptional({ format: "uuid" }) @IsOptional() @IsUUID() clientId?: string;
+}
+
+class UpdateAccount extends OmitType(CreateAccount, ["password"] as const) {
+  @ApiProperty() @IsBoolean() actif!: boolean;
+}
+
+function identity(input: CreateAccount | UpdateAccount) {
+  if ((input.role === "TECHNICIEN") !== !!input.technicienId ||
+      (input.role === "CLIENT") !== !!input.clientId) {
+    throw new BadRequestException("Le rattachement doit correspondre au rôle.");
+  }
+  return {
+    email: input.email.toLowerCase(),
+    role: input.role,
+    clientId: input.clientId ?? null,
+    technicienId: input.technicienId ?? null,
+  };
+}
+
+function accountError(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") throw new ConflictException("Adresse déjà utilisée.");
+    if (error.code === "P2003") throw new BadRequestException("Rattachement invalide.");
+    if (error.code === "P2025") throw new NotFoundException();
+  }
+  throw error;
 }
 
 class Activation {
@@ -83,25 +109,36 @@ export class AccountsController {
   @Post()
   async create(@CurrentAccount() account: Account, @Body() input: CreateAccount) {
     requireAdmin(account);
-    if ((input.role === "TECHNICIEN") !== !!input.technicienId ||
-        (input.role === "CLIENT") !== !!input.clientId) {
-      throw new BadRequestException("Le rattachement doit correspondre au rôle.");
-    }
     try {
       return await this.db.utilisateur.create({
         data: {
-          entrepriseId: account.entrepriseId, email: input.email.toLowerCase(),
-          passwordHash: await hashPassword(input.password), role: input.role,
-          technicienId: input.technicienId, clientId: input.clientId,
+          entrepriseId: account.entrepriseId,
+          ...identity(input),
+          passwordHash: await hashPassword(input.password),
         },
         select: publicFields,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === "P2002") throw new ConflictException("Adresse déjà utilisée.");
-        if (error.code === "P2003") throw new BadRequestException("Rattachement invalide.");
-      }
-      throw error;
+      accountError(error);
+    }
+  }
+
+  @Put(":id")
+  async update(
+    @CurrentAccount() account: Account,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: UpdateAccount,
+  ) {
+    requireAdmin(account);
+    if (id.toLowerCase() === account.id) throw new BadRequestException("Modification de son propre accès interdite.");
+    try {
+      return await this.db.utilisateur.update({
+        where: { id, entrepriseId: account.entrepriseId },
+        data: { ...identity(input), actif: input.actif, version: { increment: 1 } },
+        select: publicFields,
+      });
+    } catch (error) {
+      accountError(error);
     }
   }
 

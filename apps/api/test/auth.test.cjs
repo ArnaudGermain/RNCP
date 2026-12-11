@@ -131,8 +131,23 @@ test("Permissions JWT, isolation entre entreprises et conflits de planning", asy
   await request(technician, "PATCH", path, 200, { statut: "EN_COURS", compteRendu: "Diagnostic" });
   await request(admin, "PATCH", "/techniciens/" + tech.id, 200, { actif: false });
   await request(technician, "GET", "/auth/me", 401);
+  const route = "/utilisateurs/" + user.id;
+  const edit = { email: "nouveau@example.org", role: "TECHNICIEN", technicienId: tech.id, actif: true };
+  await request(client, "PUT", route, 403, edit);
+  await request(other, "PUT", route, 404, edit);
+  await request(admin, "PUT", route, 400, { ...edit, clientId });
+  await request(admin, "PUT", route, 400, { ...edit, role: "CLIENT", technicienId: null, clientId: clients[1].id });
+  await request(admin, "PUT", route, 409, { ...edit, email: tech.email });
+  const self = await request(admin, "GET", "/auth/me", 200);
+  await request(admin, "PUT", "/utilisateurs/" + self.id, 400, edit);
+  await request(admin, "PATCH", "/techniciens/" + tech.id, 200, { actif: true });
+  const updated = await request(admin, "PUT", route, 200, edit);
+  assert.equal(updated.clientId, null);
+  await request(client, "GET", "/auth/me", 401);
+  const fresh = await login(ids[0], edit.email, password);
+  assert.equal((await request(fresh, "GET", "/auth/me", 200)).role, "TECHNICIEN");
   for (const actif of [false, true]) {
     await request(admin, "PATCH", "/utilisateurs/" + user.id, 200, { actif });
-    await request(client, "GET", "/auth/me", 401);
+    await request(fresh, "GET", "/auth/me", 401);
   }
 });
